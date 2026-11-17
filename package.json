@@ -1,0 +1,51 @@
+{
+  "name": "ads-multi-agent-system",
+  "version": "1.0.0",
+  "description": "Permanent Google Ads Multi-Agent-System & Self-Replicating Control Plane (Built with Google Antigravity CLI) unifying a 56-tool Google Ads MCP Server, 7 Multi-Agent-System MCP Tools, 16 Paired MCP Domain Agents, 9 R&D Intelligence Agents, the 11-Strategy AI Ads Pipeline, Episodic Vector Memory, 5-Persona Closed-Loop Calibrated Swarm, Tiered Autonomy Guardrails, and the autonomous agents-build-agents Meta-Agent.",
+  "type": "module",
+  "main": "src/mcp/server.js",
+  "bin": {
+    "ads-multi-agent-system": "bin/cli.js",
+    "ads-multi-agent-mcp": "bin/mcp-server.js"
+  },
+  "scripts": {
+    "start": "node bin/cli.js",
+    "setup": "node bin/cli.js setup",
+    "auth": "node bin/cli.js auth",
+    "doctor": "node bin/cli.js status",
+    "heartbeat": "node bin/cli.js heartbeat",
+    "preproduce": "node bin/cli.js preproduce",
+    "calibrate": "node bin/cli.js calibrate",
+    "mcp": "node bin/mcp-server.js",
+    "test": "node test/verify.js"
+  },
+  "keywords": [
+    "google-ads",
+    "multi-agent-system",
+    "mcp",
+    "model-context-protocol",
+    "antigravity",
+    "agy",
+    "ai-agents",
+    "vector-memory",
+    "closed-loop-calibration",
+    "tiered-autonomy",
+    "self-replicating-agents",
+    "performance-max"
+  ],
+  "author": "Slava Wagner",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.21.0",
+    "@inquirer/prompts": "^7.2.1",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "axios": "^1.7.7",
+    "chalk": "^5.3.0",
+    "cheerio": "^1.0.0",
+    "commander": "^12.1.0",
+    "zod": "^3.25.76"
+  }
+}

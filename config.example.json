@@ -1,0 +1,12 @@
+{
+  "customerId": "1234567890",
+  "developerToken": "YOUR_GOOGLE_ADS_DEVELOPER_TOKEN",
+  "clientId": "YOUR_OAUTH_CLIENT_ID.apps.googleusercontent.com",
+  "clientSecret": "YOUR_OAUTH_CLIENT_SECRET",
+  "refreshToken": "YOUR_OAUTH_REFRESH_TOKEN",
+  "googleAdsVersion": "v24",
+  "loginCustomerId": "",
+  "accessToken": "",
+  "tokenExpiry": 0,
+  "geminiApiKey": "antigravity"
+}
