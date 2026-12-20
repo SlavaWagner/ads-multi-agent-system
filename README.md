@@ -133,9 +133,20 @@ When the account shows **extreme-leverage bottlenecks** (e.g., high zero-convers
 
 ---
 
-## Antigravity-Exclusive Execution & Quick Start
+## Antigravity-Exclusive Execution & Quick Start (Google Ads API v26)
 
-`ads-multi-agent-system` enforces execution inside **Google Antigravity CLI (`agy`)** via `ANTIGRAVITY_*` or `AGY_*` environment context (or explicit `--inside-agy` / `--force` for CI & developer testing).
+> **Developer Token Retired (September 9, 2026):** Google officially retired Google Ads API Developer Tokens on **September 9, 2026**. **No Developer Token and no MCC account are required.** API access levels and daily quotas are managed directly via your **Google Cloud Project**.
+
+`ads-multi-agent-system` targets **Google Ads API v26** and enforces execution inside **Google Antigravity CLI (`agy`)** via `ANTIGRAVITY_*` or `AGY_*` environment context (or explicit `--inside-agy` / `--force` for CI & developer testing).
+
+### Google Cloud Console & OAuth Consent Screen Setup
+
+1. **Create or select a Google Cloud Project** at [https://console.cloud.google.com/](https://console.cloud.google.com/).
+2. **Enable the Google Ads API**: Go to **APIs & Services → Library**, search for **Google Ads API**, and click **Enable**.
+3. **Choose API Access Level** in **Google Cloud Console → Google Ads API → Overview**: **Test Access** (15,000 ops/day on test accounts) is automatic; apply for **Explorer Access** (2,880 ops/day live, usually auto-approved), **Basic Access** (15,000 ops/day, requires brand verification), or **Standard Access** (unlimited).
+4. **Configure the OAuth Consent Screen** (**Google Auth Platform → Branding / Audience / Data Access**): set External or Internal, add app name & contact email, add scope `https://www.googleapis.com/auth/adwords`, and add your Google Ads email under **Test Users** if in External Testing mode.
+5. **Create an OAuth 2.0 Client ID** (**Desktop app**, or **Web application** with Authorized redirect URI `http://localhost:8085`) and copy `clientId` & `clientSecret`.
+6. **Run `ads-multi-agent-system setup`** with your `customerId` (and optional `loginCustomerId` only if accessing through an MCC) — **no Developer Token needed!**
 
 ```bash
 git clone https://github.com/SlavaWagner/ads-multi-agent-system.git
