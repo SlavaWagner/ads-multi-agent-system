@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multi Agent System für Google Ads — Master Architecture</title>
+  <style>
+
+    :root {
+      --pal-bg-page: #F8FAFC;
+      --pal-bg-card: #FFFFFF;
+      --pal-border: #E5E7EB;
+      --pal-ink-main: #0F1115;
+      --pal-text-title: #0F1115;
+      --pal-text-sub: #4B5563;
+      --pal-icon-bg: #F3F4F6;
+      --pal-node-fill: #FFFFFF;
+      --pal-node-hover: #F8FAFC;
+      --pal-zone-green-bg: rgba(21, 154, 53, 0.025);
+      --pal-zone-green-border: rgba(21, 154, 53, 0.30);
+      --pal-zone-blue-bg: rgba(37, 99, 235, 0.02);
+      --pal-zone-blue-border: rgba(37, 99, 235, 0.28);
+      --pal-zone-purple-bg: rgba(124, 58, 237, 0.025);
+      --pal-zone-purple-border: rgba(124, 58, 237, 0.28);
+      --pal-zone-amber-bg: rgba(217, 119, 6, 0.025);
+      --pal-zone-amber-border: rgba(217, 119, 6, 0.30);
+      --pal-badge-obsidian-fill: #0F1115;
+      --pal-badge-obsidian-stroke: #0F1115;
+    }
+
+    [data-theme="dark"] {
+      --pal-bg-page: #050608;
+      --pal-bg-card: #0B0D12;
+      --pal-border: #1E2430;
+      --pal-ink-main: #F8FAFC;
+      --pal-text-title: #F8FAFC;
+      --pal-text-sub: #94A3B8;
+      --pal-icon-bg: #141923;
+      --pal-node-fill: #0F131B;
+      --pal-node-hover: #171D2A;
+      --pal-zone-green-bg: rgba(21, 154, 53, 0.05);
+      --pal-zone-green-border: rgba(34, 197, 94, 0.35);
+      --pal-zone-blue-bg: rgba(37, 99, 235, 0.05);
+      --pal-zone-blue-border: rgba(96, 165, 250, 0.35);
+      --pal-zone-purple-bg: rgba(124, 58, 237, 0.06);
+      --pal-zone-purple-border: rgba(167, 139, 250, 0.35);
+      --pal-zone-amber-bg: rgba(217, 119, 6, 0.05);
+      --pal-zone-amber-border: rgba(245, 158, 11, 0.35);
+      --pal-badge-obsidian-fill: #1E293B;
+      --pal-badge-obsidian-stroke: #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+
+    body {
+      background: var(--pal-bg-page);
+      color: var(--pal-ink-main);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      padding: 28px 20px 48px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .pal-circuit-card {
+      background: var(--pal-bg-card);
+      border: 1px solid var(--pal-border);
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(15, 17, 21, 0.04);
+      width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .swa-circuit-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .dbt-node {
+      fill: var(--pal-node-fill);
+      stroke: var(--pal-border);
+      stroke-width: 1.3;
+      transition: stroke 0.2s ease, fill 0.2s ease;
+    }
+
+    .root-node {
+      stroke: var(--pal-ink-main);
+      stroke-width: 1.6;
+    }
+
+    .node-group:hover .dbt-node {
+      stroke: #2563EB;
+      fill: var(--pal-node-hover);
+    }
+
+    .dbt-node-icon {
+      fill: var(--pal-icon-bg);
+      stroke: var(--pal-border);
+      stroke-width: 0.9;
+    }
+
+    .badge-obsidian {
+      fill: var(--pal-badge-obsidian-fill);
+      stroke: var(--pal-badge-obsidian-stroke);
+      stroke-width: 1;
+    }
+
+    .swa-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .swa-btn-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .swa-btn {
+      background: var(--pal-bg-card);
+      border: 1px solid var(--pal-border);
+      color: var(--pal-text-sub);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .swa-btn:hover {
+      color: var(--pal-ink-main);
+      border-color: #2563EB;
+    }
+
+    .swa-btn.primary {
+      background: #159A35;
+      color: #FFFFFF;
+      border-color: #159A35;
+    }
+
+    .swa-btn.primary:hover {
+      background: #12802B;
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="wrap">
+    <div class="swa-toolbar">
+      <div style="font-size: 13px; font-weight: 700; color: var(--pal-text-sub); text-transform: uppercase; letter-spacing: 0.06em;">
+        Multi Agent System für Google Ads — Master Architecture
+      </div>
+      <div class="swa-btn-group">
+        <button class="swa-btn" onclick="toggleTheme()"><span class="theme-label">Dark Mode</span></button>
+        <button class="swa-btn primary" onclick="exportCardPNG('chart-svg', 'multi-agent-system-google-ads.png')">PNG Export</button>
+      </div>
+    </div>
+    <div class="pal-circuit-card">
+      <svg id="chart-svg" class="swa-circuit-svg" viewBox="0 0 1240 752" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="mas-arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#159A35"/>
+    </marker>
+    <marker id="mas-arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563EB"/>
+    </marker>
+    <marker id="mas-arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#7C3AED"/>
+    </marker>
+    <marker id="mas-arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <!-- ==================== TWO MAIN PILLAR CONTAINERS ==================== -->
+  <!-- Left Branch: SYSTEM CORE &amp; GOVERNANCE (x=24..438, w=414, y=114..734, h=620) -->
+  <rect x="24" y="114" width="414" height="620" rx="10" fill="var(--pal-zone-green-bg)" stroke="var(--pal-zone-green-border)" stroke-width="1.3" stroke-dasharray="5 4"/>
+  <rect x="96" y="103" width="270" height="22" rx="4" fill="#159A35"/>
+  <text x="231" y="117.5" fill="#FFFFFF" font-size="10" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.06em" text-anchor="middle">LINKS · SYSTEM CORE &amp; GOVERNANCE</text>
+
+  <!-- Right Branch: GOOGLE ADS MULTI-AGENTS (x=466..1216, w=750, y=114..734, h=620) -->
+  <rect x="466" y="114" width="750" height="620" rx="10" fill="var(--pal-zone-blue-bg)" stroke="var(--pal-zone-blue-border)" stroke-width="1.3" stroke-dasharray="5 4"/>
+  <rect x="691" y="103" width="300" height="22" rx="4" fill="#2563EB"/>
+  <text x="841" y="117.5" fill="#FFFFFF" font-size="10" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.06em" text-anchor="middle">RECHTS · GOOGLE ADS MULTI-AGENTS</text>
+
+  <!-- ==================== SUB-ZONE CLUSTERS ==================== -->
+  <!-- L2 Cluster: SHARED EPISODIC MEMORY -->
+  <rect x="46" y="230" width="370" height="162" rx="8" fill="var(--pal-zone-purple-bg)" stroke="var(--pal-zone-purple-border)" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <rect x="136" y="221" width="190" height="18" rx="3.5" fill="#7C3AED"/>
+  <text x="231" y="233" fill="#FFFFFF" font-size="8.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.05em" text-anchor="middle">SHARED EPISODIC MEMORY</text>
+
+  <!-- L3 Cluster: AGENT AUTONOMY TIERS -->
+  <rect x="46" y="424" width="370" height="296" rx="8" fill="var(--pal-zone-amber-bg)" stroke="var(--pal-zone-amber-border)" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <rect x="141" y="415" width="180" height="18" rx="3.5" fill="#D97706"/>
+  <text x="231" y="427" fill="#FFFFFF" font-size="8.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.05em" text-anchor="middle">AGENT AUTONOMY TIERS</text>
+
+  <!-- R3 Cluster: SPECIALIST EXECUTION AGENTS (6) -->
+  <rect x="488" y="318" width="706" height="160" rx="8" fill="var(--pal-zone-purple-bg)" stroke="var(--pal-zone-purple-border)" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <rect x="716" y="309" width="250" height="18" rx="3.5" fill="#7C3AED"/>
+  <text x="841" y="321" fill="#FFFFFF" font-size="8.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.05em" text-anchor="middle">SPECIALIST EXECUTION AGENTS (6)</text>
+
+  <!-- R4 Cluster: SUPER ADS · CREATIVE AGENTS -->
+  <rect x="488" y="508" width="706" height="92" rx="8" fill="var(--pal-zone-green-bg)" stroke="var(--pal-zone-green-border)" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <rect x="731" y="499" width="220" height="18" rx="3.5" fill="#159A35"/>
+  <text x="841" y="511" fill="#FFFFFF" font-size="8.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.05em" text-anchor="middle">SUPER ADS · CREATIVE AGENTS</text>
+
+  <!-- R5 Cluster: MULTI-AGENT HARNESS &amp; AGENT BUILDER -->
+  <rect x="488" y="630" width="706" height="90" rx="8" fill="var(--pal-zone-purple-bg)" stroke="var(--pal-zone-purple-border)" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <rect class="badge-obsidian" x="696" y="621" width="290" height="18" rx="3.5"/>
+  <text x="841" y="633" fill="#FFFFFF" font-size="8.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.05em" text-anchor="middle">MULTI-AGENT HARNESS &amp; AGENT BUILDER</text>
+
+  <!-- ==================== CONNECTOR PATHS ==================== -->
+  <!-- 1. Root -> Left &amp; Right Branches -->
+  <path d="M 620 74 L 620 88" stroke="var(--pal-ink-main)" stroke-width="2.2" fill="none"/>
+  <path d="M 620 88 C 390 88, 231 86, 231 103" stroke="#159A35" stroke-width="2" fill="none" marker-end="url(#mas-arr-green)"/>
+  <path d="M 620 88 C 750 88, 841 86, 841 103" stroke="#2563EB" stroke-width="2" fill="none" marker-end="url(#mas-arr-blue)"/>
+
+  <!-- 2. Internal Wiring: LEFT PILLAR -->
+  <!-- Event-Listener &amp; Coordinator Agent -> Shared Episodic Memory -->
+  <path d="M 231 198 L 231 221" stroke="#159A35" stroke-width="2" fill="none" marker-end="url(#mas-arr-green)"/>
+  <!-- Change History -> Shared Vektordatenbank -->
+  <path d="M 231 310 L 231 326" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#mas-arr-purple)"/>
+  <!-- Shared Episodic Memory -> Agent Autonomy Tiers -->
+  <path d="M 231 392 L 231 415" stroke="#D97706" stroke-width="2" fill="none" marker-end="url(#mas-arr-amber)"/>
+
+  <!-- 3. Internal Wiring: RIGHT PILLAR -->
+  <!-- MCP <-> Reporting Agent -->
+  <path d="M 820 171 L 862 171" stroke="#2563EB" stroke-width="2" fill="none" marker-start="url(#mas-arr-blue)" marker-end="url(#mas-arr-blue)"/>
+  <circle cx="841" cy="171" r="3" fill="#2563EB"/>
+  <!-- Row 1 -> Row 2 (Anomaly Detection Agent &amp; Scaling Checker Agent) -->
+  <path d="M 654 198 L 654 230" stroke="#159A35" stroke-width="1.8" fill="none" marker-end="url(#mas-arr-green)"/>
+  <path d="M 1028 198 L 1028 230" stroke="#159A35" stroke-width="1.8" fill="none" marker-end="url(#mas-arr-green)"/>
+  <!-- Row 2 -> Specialist Execution Agents -->
+  <path d="M 654 284 L 654 309" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#mas-arr-purple)"/>
+  <path d="M 1028 284 L 1028 309" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#mas-arr-purple)"/>
+  <!-- Specialist Execution Agents -> Super Ads Creative Agents (4 arrows) -->
+  <path d="M 583 478 L 583 508" stroke="#159A35" stroke-width="1.8" fill="none" marker-end="url(#mas-arr-green)"/>
+  <path d="M 755 478 L 755 508" stroke="#2563EB" stroke-width="1.8" fill="none" marker-end="url(#mas-arr-blue)"/>
+  <path d="M 927 478 L 927 508" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#mas-arr-purple)"/>
+  <path d="M 1099 478 L 1099 508" stroke="#D97706" stroke-width="1.8" fill="none" marker-end="url(#mas-arr-amber)"/>
+  <!-- Super Ads -> Multi-Agent Harness &amp; Agent Builder -->
+  <path d="M 668 600 L 668 630" stroke="#7C3AED" stroke-width="1.9" fill="none" marker-end="url(#mas-arr-purple)"/>
+  <path d="M 1019 600 L 1019 630" stroke="#7C3AED" stroke-width="1.9" fill="none" marker-end="url(#mas-arr-purple)"/>
+  <!-- Multi-Agent Thinking Harness -> Agents bauen neue Agents -->
+  <path d="M 834 683 L 858 683" stroke="#7C3AED" stroke-width="2.1" fill="none" marker-end="url(#mas-arr-purple)"/>
+
+  <!-- 4. Cross-Pillar Interconnections (System Core <-> Google Ads Multi-Agents) -->
+  <!-- Event-Listener &amp; Coordinator Agent -> Google Ads MCP -->
+  <path d="M 416 171 L 488 171" stroke="#159A35" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#mas-arr-green)"/>
+  <!-- Reporting Agent -> Shared Episodic Memory Change History -->
+  <path d="M 906 198 L 906 214 L 452 214 L 452 284 L 400 284" stroke="#7C3AED" stroke-width="1.7" stroke-dasharray="4 3" fill="none" marker-end="url(#mas-arr-purple)"/>
+  <!-- Agent Autonomy Tiers -> Multi-Agent Thinking Harness -->
+  <path d="M 416 683 L 502 683" stroke="#D97706" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#mas-arr-amber)"/>
+
+  <!-- ==================== ROOT NODE ==================== -->
+  <g class="node-group">
+    <rect class="dbt-node root-node" x="380" y="18" width="480" height="56" rx="8"/>
+    <rect class="dbt-node-icon" x="392.0" y="28.0" width="36" height="36" rx="5"/>
+    <g transform="translate(395.00, 31.00) scale(1.250)">
+      <line x1="6.4" y1="18.2" x2="12.0" y2="5.6" stroke="#FBBC04" stroke-width="5.2" stroke-linecap="round"/>
+      <line x1="12.0" y1="5.6" x2="17.6" y2="18.2" stroke="#4285F4" stroke-width="5.2" stroke-linecap="round"/>
+      <circle cx="6.4" cy="18.2" r="2.65" fill="#0F9D58"/>
+    </g>
+    <rect class="badge-obsidian" x="712" y="11" width="138" height="15" rx="3"/>
+    <text x="781.0" y="21.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">MULTI AGENT · SYSTEM</text>
+    <text x="442.0" y="51.8" fill="var(--pal-text-title)" font-size="16" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="800">Multi Agent System für Google Ads</text>
+  </g>
+
+  <!-- ==================== LEFT PILLAR NODES ==================== -->
+  <g class="node-group">
+    <rect class="dbt-node" x="46" y="144" width="370" height="54" rx="7"/>
+    <rect class="dbt-node-icon" x="57.0" y="154.0" width="34" height="34" rx="5"/>
+    <g transform="translate(62.50, 161.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect x="306" y="137" width="102" height="15" rx="3" fill="#159A35"/>
+    <text x="357.0" y="147.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">EVENT AGENT</text>
+    <text x="103.0" y="175.7" fill="var(--pal-text-title)" font-size="12.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Event-Listener &amp; Coordinator Agent</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="62" y="258" width="338" height="52" rx="6"/>
+    <rect class="dbt-node-icon" x="71.0" y="268.0" width="32" height="32" rx="5"/>
+    <g transform="translate(74.00, 271.00) scale(1.083)">
+      <line x1="6.4" y1="18.2" x2="12.0" y2="5.6" stroke="#FBBC04" stroke-width="5.2" stroke-linecap="round"/>
+      <line x1="12.0" y1="5.6" x2="17.6" y2="18.2" stroke="#4285F4" stroke-width="5.2" stroke-linecap="round"/>
+      <circle cx="6.4" cy="18.2" r="2.65" fill="#0F9D58"/>
+    </g>
+    <rect x="310" y="251" width="82" height="15" rx="3" fill="#159A35"/>
+    <text x="351.0" y="261.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">API HISTORY</text>
+    <text x="112.0" y="288.1" fill="var(--pal-text-title)" font-size="11.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Change History (Google Ads API)</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="62" y="326" width="338" height="52" rx="6"/>
+    <rect class="dbt-node-icon" x="71.0" y="336.0" width="32" height="32" rx="5"/>
+    <g transform="translate(75.50, 342.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect x="284" y="319" width="108" height="15" rx="3" fill="#7C3AED"/>
+    <text x="338.0" y="329.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">SHARED VECTOR DB</text>
+    <text x="112.0" y="356.3" fill="var(--pal-text-title)" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Shared Vektordatenbank</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="62" y="456" width="338" height="62" rx="7"/>
+    <rect class="dbt-node-icon" x="73.0" y="470.0" width="34" height="34" rx="5"/>
+    <g transform="translate(78.50, 477.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect x="284" y="449" width="108" height="15" rx="3" fill="#159A35"/>
+    <text x="338.0" y="459.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">MICRO-AUTONOMY</text>
+    <text x="119.0" y="491.3" fill="var(--pal-text-title)" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Supervised Micro-Autonomy</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="62" y="542" width="338" height="62" rx="7"/>
+    <rect class="dbt-node-icon" x="73.0" y="556.0" width="34" height="34" rx="5"/>
+    <g transform="translate(76.00, 559.00) scale(1.167)">
+      <line x1="6.4" y1="18.2" x2="12.0" y2="5.6" stroke="#FBBC04" stroke-width="5.2" stroke-linecap="round"/>
+      <line x1="12.0" y1="5.6" x2="17.6" y2="18.2" stroke="#4285F4" stroke-width="5.2" stroke-linecap="round"/>
+      <circle cx="6.4" cy="18.2" r="2.65" fill="#0F9D58"/>
+    </g>
+    <rect x="280" y="535" width="112" height="15" rx="3" fill="#2563EB"/>
+    <text x="336.0" y="545.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">STAGED EXECUTION</text>
+    <text x="119.0" y="577.3" fill="var(--pal-text-title)" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Staged Execution (Pausiert)</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="62" y="628" width="338" height="62" rx="7"/>
+    <rect class="dbt-node-icon" x="73.0" y="642.0" width="34" height="34" rx="5"/>
+    <g transform="translate(78.50, 649.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect x="286" y="621" width="106" height="15" rx="3" fill="#D97706"/>
+    <text x="339.0" y="631.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">READ-ONLY AUDIT</text>
+    <text x="119.0" y="663.3" fill="var(--pal-text-title)" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Read-Only Audit Agents</text>
+  </g>
+
+  <!-- ==================== RIGHT PILLAR NODES ==================== -->
+  <g class="node-group">
+    <rect class="dbt-node" x="488" y="144" width="332" height="54" rx="7"/>
+    <rect class="dbt-node-icon" x="499.0" y="154.0" width="34" height="34" rx="5"/>
+    <g transform="translate(502.00, 157.00) scale(1.167)">
+      <line x1="6.4" y1="18.2" x2="12.0" y2="5.6" stroke="#FBBC04" stroke-width="5.2" stroke-linecap="round"/>
+      <line x1="12.0" y1="5.6" x2="17.6" y2="18.2" stroke="#4285F4" stroke-width="5.2" stroke-linecap="round"/>
+      <circle cx="6.4" cy="18.2" r="2.65" fill="#0F9D58"/>
+    </g>
+    <rect x="724" y="137" width="88" height="15" rx="3" fill="#2563EB"/>
+    <text x="768.0" y="147.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">MCP SERVER</text>
+    <text x="545.0" y="175.7" fill="var(--pal-text-title)" font-size="12.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Google Ads MCP (Agent Tools)</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="862" y="144" width="332" height="54" rx="7"/>
+    <rect class="dbt-node-icon" x="873.0" y="154.0" width="34" height="34" rx="5"/>
+    <g transform="translate(876.00, 157.00) scale(1.167)">
+      <line x1="6.4" y1="18.2" x2="12.0" y2="5.6" stroke="#FBBC04" stroke-width="5.2" stroke-linecap="round"/>
+      <line x1="12.0" y1="5.6" x2="17.6" y2="18.2" stroke="#4285F4" stroke-width="5.2" stroke-linecap="round"/>
+      <circle cx="6.4" cy="18.2" r="2.65" fill="#0F9D58"/>
+    </g>
+    <rect x="1080" y="137" width="106" height="15" rx="3" fill="#159A35"/>
+    <text x="1133.0" y="147.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">REPORTING AGENT</text>
+    <text x="919.0" y="175.3" fill="var(--pal-text-title)" font-size="11.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Reporting- &amp; Change-History-Agent</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="488" y="230" width="332" height="54" rx="7"/>
+    <rect class="dbt-node-icon" x="499.0" y="240.0" width="34" height="34" rx="5"/>
+    <g transform="translate(504.50, 247.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect x="714" y="223" width="98" height="15" rx="3" fill="#D97706"/>
+    <text x="763.0" y="233.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">ANOMALY AGENT</text>
+    <text x="545.0" y="261.5" fill="var(--pal-text-title)" font-size="12.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Anomaly Detection Agent</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="862" y="230" width="332" height="54" rx="7"/>
+    <rect class="dbt-node-icon" x="873.0" y="240.0" width="34" height="34" rx="5"/>
+    <g transform="translate(878.50, 247.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect x="1088" y="223" width="98" height="15" rx="3" fill="#159A35"/>
+    <text x="1137.0" y="233.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">SCALING AGENT</text>
+    <text x="919.0" y="261.5" fill="var(--pal-text-title)" font-size="12.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Scaling Checker Agent</text>
+  </g>
+
+  <!-- Specialist Execution Agents (6) -->
+  <g class="node-group">
+    <rect class="dbt-node" x="502" y="346" width="218" height="52" rx="6"/>
+    <rect class="dbt-node-icon" x="511.0" y="356.0" width="32" height="32" rx="5"/>
+    <g transform="translate(515.50, 362.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect x="622" y="339" width="90" height="15" rx="3" fill="#2563EB"/>
+    <text x="667.0" y="349.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">KEYWORD AGENT</text>
+    <text x="552.0" y="376.0" fill="var(--pal-text-title)" font-size="11.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Keyword-Testing Agent</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="732" y="346" width="218" height="52" rx="6"/>
+    <rect class="dbt-node-icon" x="741.0" y="356.0" width="32" height="32" rx="5"/>
+    <g transform="translate(745.50, 362.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect x="848" y="339" width="94" height="15" rx="3" fill="#2563EB"/>
+    <text x="895.0" y="349.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">AUDIENCE AGENT</text>
+    <text x="782.0" y="376.0" fill="var(--pal-text-title)" font-size="11.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Audience-Testing Agent</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="962" y="346" width="218" height="52" rx="6"/>
+    <rect class="dbt-node-icon" x="971.0" y="356.0" width="32" height="32" rx="5"/>
+    <g transform="translate(975.50, 362.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect x="1078" y="339" width="94" height="15" rx="3" fill="#D97706"/>
+    <text x="1125.0" y="349.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">NEGATIVES AGENT</text>
+    <text x="1012.0" y="376.0" fill="var(--pal-text-title)" font-size="11.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Search Term Agent</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="502" y="412" width="218" height="52" rx="6"/>
+    <rect class="dbt-node-icon" x="511.0" y="422.0" width="32" height="32" rx="5"/>
+    <g transform="translate(515.50, 428.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect x="614" y="405" width="98" height="15" rx="3" fill="#D97706"/>
+    <text x="663.0" y="415.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">EXCLUSION AGENT</text>
+    <text x="552.0" y="442.0" fill="var(--pal-text-title)" font-size="11.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Placement Agent</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="732" y="412" width="218" height="52" rx="6"/>
+    <rect class="dbt-node-icon" x="741.0" y="422.0" width="32" height="32" rx="5"/>
+    <g transform="translate(745.50, 428.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect x="848" y="405" width="94" height="15" rx="3" fill="#159A35"/>
+    <text x="895.0" y="415.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">LOCATION AGENT</text>
+    <text x="782.0" y="442.0" fill="var(--pal-text-title)" font-size="11.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Location-Testing Agent</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="962" y="412" width="218" height="52" rx="6"/>
+    <rect class="dbt-node-icon" x="971.0" y="422.0" width="32" height="32" rx="5"/>
+    <g transform="translate(975.50, 428.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect x="1084" y="405" width="88" height="15" rx="3" fill="#159A35"/>
+    <text x="1128.0" y="415.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">BIDDING AGENT</text>
+    <text x="1012.0" y="442.0" fill="var(--pal-text-title)" font-size="11.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Ziel-CPA &amp; ROAS Agent</text>
+  </g>
+
+  <!-- Super Ads · Creative Agents -->
+  <g class="node-group">
+    <rect class="dbt-node" x="502" y="536" width="162" height="50" rx="6"/>
+    <rect class="dbt-node-icon" x="511.0" y="546.0" width="30" height="30" rx="5"/>
+    <g transform="translate(514.00, 549.00) scale(1.000)">
+      <line x1="6.4" y1="18.2" x2="12.0" y2="5.6" stroke="#FBBC04" stroke-width="5.2" stroke-linecap="round"/>
+      <line x1="12.0" y1="5.6" x2="17.6" y2="18.2" stroke="#4285F4" stroke-width="5.2" stroke-linecap="round"/>
+      <circle cx="6.4" cy="18.2" r="2.65" fill="#0F9D58"/>
+    </g>
+    <rect x="588" y="529" width="68" height="15" rx="3" fill="#159A35"/>
+    <text x="622.0" y="539.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">RSA AGENT</text>
+    <text x="550.0" y="564.7" fill="var(--pal-text-title)" font-size="10.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Super Ads · RSAs</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="674" y="536" width="162" height="50" rx="6"/>
+    <rect class="dbt-node-icon" x="683.0" y="546.0" width="30" height="30" rx="5"/>
+    <g transform="translate(686.00, 549.00) scale(1.000)">
+      <line x1="6.4" y1="18.2" x2="12.0" y2="5.6" stroke="#FBBC04" stroke-width="5.2" stroke-linecap="round"/>
+      <line x1="12.0" y1="5.6" x2="17.6" y2="18.2" stroke="#4285F4" stroke-width="5.2" stroke-linecap="round"/>
+      <circle cx="6.4" cy="18.2" r="2.65" fill="#0F9D58"/>
+    </g>
+    <rect x="756" y="529" width="72" height="15" rx="3" fill="#2563EB"/>
+    <text x="792.0" y="539.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">PMAX AGENT</text>
+    <text x="722.0" y="564.7" fill="var(--pal-text-title)" font-size="10.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Super Ads · PMax</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="846" y="536" width="162" height="50" rx="6"/>
+    <rect class="dbt-node-icon" x="855.0" y="546.0" width="30" height="30" rx="5"/>
+    <g transform="translate(858.00, 549.00) scale(1.000)">
+      <line x1="6.4" y1="18.2" x2="12.0" y2="5.6" stroke="#FBBC04" stroke-width="5.2" stroke-linecap="round"/>
+      <line x1="12.0" y1="5.6" x2="17.6" y2="18.2" stroke="#4285F4" stroke-width="5.2" stroke-linecap="round"/>
+      <circle cx="6.4" cy="18.2" r="2.65" fill="#0F9D58"/>
+    </g>
+    <rect x="916" y="529" width="84" height="15" rx="3" fill="#7C3AED"/>
+    <text x="958.0" y="539.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">DISPLAY AGENT</text>
+    <text x="894.0" y="564.7" fill="var(--pal-text-title)" font-size="10.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Super Ads · Display</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="1018" y="536" width="162" height="50" rx="6"/>
+    <rect class="dbt-node-icon" x="1027.0" y="546.0" width="30" height="30" rx="5"/>
+    <g transform="translate(1030.00, 549.00) scale(1.000)">
+      <line x1="6.4" y1="18.2" x2="12.0" y2="5.6" stroke="#FBBC04" stroke-width="5.2" stroke-linecap="round"/>
+      <line x1="12.0" y1="5.6" x2="17.6" y2="18.2" stroke="#4285F4" stroke-width="5.2" stroke-linecap="round"/>
+      <circle cx="6.4" cy="18.2" r="2.65" fill="#0F9D58"/>
+    </g>
+    <rect x="1094" y="529" width="78" height="15" rx="3" fill="#D97706"/>
+    <text x="1133.0" y="539.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">VIDEO AGENT</text>
+    <text x="1066.0" y="564.7" fill="var(--pal-text-title)" font-size="10.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Super Ads · Videos</text>
+  </g>
+
+  <!-- Multi-Agent Harness &amp; Agent Builder -->
+  <g class="node-group">
+    <rect class="dbt-node" x="502" y="658" width="332" height="50" rx="6"/>
+    <rect class="dbt-node-icon" x="511.0" y="667.0" width="32" height="32" rx="5"/>
+    <g transform="translate(515.50, 673.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect x="728" y="651" width="98" height="15" rx="3" fill="#7C3AED"/>
+    <text x="777.0" y="661.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">AGENT HARNESS</text>
+    <text x="552.0" y="687.3" fill="var(--pal-text-title)" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Multi-Agent Thinking Harness</text>
+  </g>
+
+  <g class="node-group">
+    <rect class="dbt-node" x="858" y="658" width="322" height="50" rx="6"/>
+    <rect class="dbt-node-icon" x="867.0" y="667.0" width="32" height="32" rx="5"/>
+    <g transform="translate(871.50, 673.14) scale(0.1643)">
+      <rect x="60" y="0" width="10" height="10" fill="#ccce44"/><rect x="70" y="0" width="10" height="10" fill="#f8b839"/>
+      <rect x="50" y="10" width="10" height="10" fill="#8ac767"/><rect x="60" y="10" width="10" height="10" fill="#ccce44"/><rect x="70" y="10" width="10" height="10" fill="#f8b839"/><rect x="80" y="10" width="10" height="10" fill="#f18a3a"/>
+      <rect x="40" y="20" width="10" height="10" fill="#65ba8b"/><rect x="50" y="20" width="10" height="10" fill="#8ac767"/><rect x="60" y="20" width="10" height="10" fill="#ccce44"/><rect x="70" y="20" width="10" height="10" fill="#f8b839"/><rect x="80" y="20" width="10" height="10" fill="#f18a3a"/><rect x="90" y="20" width="10" height="10" fill="#e55255"/>
+      <rect x="40" y="30" width="10" height="10" fill="#65ba8b"/><rect x="50" y="30" width="10" height="10" fill="#8ac767"/><rect x="80" y="30" width="10" height="10" fill="#f18a3a"/><rect x="90" y="30" width="10" height="10" fill="#e55255"/>
+      <rect x="30" y="40" width="10" height="10" fill="#5097cf"/><rect x="40" y="40" width="10" height="10" fill="#65ba8b"/><rect x="90" y="40" width="10" height="10" fill="#e55255"/><rect x="100" y="40" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="50" width="10" height="10" fill="#5097cf"/><rect x="40" y="50" width="10" height="10" fill="#65ba8b"/><rect x="90" y="50" width="10" height="10" fill="#e55255"/><rect x="100" y="50" width="10" height="10" fill="#b554b5"/>
+      <rect x="30" y="60" width="10" height="10" fill="#5097cf"/><rect x="40" y="60" width="10" height="10" fill="#65ba8b"/><rect x="90" y="60" width="10" height="10" fill="#e55255"/><rect x="100" y="60" width="10" height="10" fill="#b554b5"/>
+      <rect x="20" y="70" width="10" height="10" fill="#4ca5df"/><rect x="30" y="70" width="10" height="10" fill="#5097cf"/><rect x="100" y="70" width="10" height="10" fill="#b554b5"/><rect x="110" y="70" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="80" width="10" height="10" fill="#4ca5df"/><rect x="30" y="80" width="10" height="10" fill="#5097cf"/><rect x="100" y="80" width="10" height="10" fill="#b554b5"/><rect x="110" y="80" width="10" height="10" fill="#726de9"/>
+      <rect x="20" y="90" width="10" height="10" fill="#4ca5df"/><rect x="30" y="90" width="10" height="10" fill="#5097cf"/><rect x="100" y="90" width="10" height="10" fill="#b554b5"/><rect x="110" y="90" width="10" height="10" fill="#726de9"/>
+      <rect x="10" y="100" width="10" height="10" fill="#48ade8"/><rect x="20" y="100" width="10" height="10" fill="#4ca5df"/><rect x="110" y="100" width="10" height="10" fill="#726de9"/><rect x="120" y="100" width="10" height="10" fill="#4c86f7"/>
+      <rect x="0" y="110" width="10" height="10" fill="#5bbdf7"/><rect x="10" y="110" width="10" height="10" fill="#48ade8"/><rect x="120" y="110" width="10" height="10" fill="#4c86f7"/><rect x="130" y="110" width="10" height="10" fill="#3d97ff"/>
+    </g>
+    <rect class="badge-obsidian" x="1068" y="651" width="104" height="15" rx="3"/>
+    <text x="1120.0" y="661.2" fill="#FFFFFF" font-size="7.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" letter-spacing="0.04em" text-anchor="middle">AGENT BUILDER</text>
+    <text x="908.0" y="687.3" fill="var(--pal-text-title)" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700">Agents bauen neue Agents</text>
+  </g>
+</svg>
+    </div>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const b = document.body;
+      const isDark = b.getAttribute('data-theme') === 'dark';
+      b.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      document.querySelectorAll('.theme-label').forEach(el => {
+        el.textContent = isDark ? 'Dark Mode' : 'Light Mode';
+      });
+    }
+
+    function exportCardPNG(svgId, filename) {
+      const svgEl = document.getElementById(svgId);
+      if (!svgEl) return;
+      const clone = svgEl.cloneNode(true);
+      const cs = getComputedStyle(document.body);
+      const vars = [
+        '--pal-bg-card','--pal-border','--pal-ink-main','--pal-text-title',
+        '--pal-text-sub','--pal-icon-bg','--pal-node-fill',
+        '--pal-zone-green-bg','--pal-zone-green-border',
+        '--pal-zone-blue-bg','--pal-zone-blue-border',
+        '--pal-zone-purple-bg','--pal-zone-purple-border',
+        '--pal-zone-amber-bg','--pal-zone-amber-border',
+        '--pal-badge-obsidian-fill','--pal-badge-obsidian-stroke'
+      ];
+      let xml = new XMLSerializer().serializeToString(clone);
+      vars.forEach(v => {
+        const val = cs.getPropertyValue(v).trim();
+        if (val) {
+          xml = xml.split('var(' + v + ')').join(val);
+        }
+      });
+      const vb = svgEl.getAttribute('viewBox').split(' ').map(Number);
+      const w = vb[2], h = vb[3];
+      const scale = 2;
+      const bg = cs.getPropertyValue('--pal-bg-card').trim() || '#FFFFFF';
+      const styleTag = `<style>
+        .dbt-node { fill: ${cs.getPropertyValue('--pal-node-fill').trim()}; stroke: ${cs.getPropertyValue('--pal-border').trim()}; stroke-width: 1.3; }
+        .root-node { stroke: ${cs.getPropertyValue('--pal-ink-main').trim()}; stroke-width: 1.6; }
+        .dbt-node-icon { fill: ${cs.getPropertyValue('--pal-icon-bg').trim()}; stroke: ${cs.getPropertyValue('--pal-border').trim()}; stroke-width: 0.9; }
+        .badge-obsidian { fill: ${cs.getPropertyValue('--pal-badge-obsidian-fill').trim()}; stroke: ${cs.getPropertyValue('--pal-badge-obsidian-stroke').trim()}; stroke-width: 1; }
+      </style>`;
+      xml = xml.replace(/(<svg[^>]*>)/, `$1${styleTag}<rect width="${w}" height="${h}" fill="${bg}"/>`);
+      const svgBlob = new Blob([xml], {type: 'image/svg+xml;charset=utf-8'});
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        canvas.width = w * scale;
+        canvas.height = h * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.download = filename;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      };
+      img.src = url;
+    }
+  </script>
+
+</body>
+</html>

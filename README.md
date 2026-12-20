@@ -15,6 +15,16 @@ Traditional Google Ads automation scripts execute sequentially: you run a comman
 2. **[`SlavaWagner/ai-ads-pipeline`](https://github.com/SlavaWagner/ai-ads-pipeline)** — All **11 Google Ads Optimization Strategies (`01–11`)**, Mass Creative Pre-Production (up to **400 variants across 40 angles**), **25 High-Conversion Hooks**, **6-D Decision Matrix**, **Holt-Winters ETS Forecaster**, **OAuth2 Port-8085 Auth**, and **Antigravity Agent Bridge**, PLUS
 3. **The 5 Architectural Pillars & Self-Replicating `agents-build-agents` Swarm** described below.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/system-circuit-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/system-circuit.png">
+    <img src="docs/images/system-circuit.png" alt="Multi Agent System für Google Ads — Master Architecture Circuit" width="100%">
+  </picture>
+  <br>
+  <em>System Circuit Architecture — <a href="docs/system-circuit.html">View interactive standalone widget</a></em>
+</p>
+
 ```text
                        +-------------------------------------------------------+
                        |              MULTI-AGENT-SYSTEM CORE                  |
