@@ -7,5 +7,14 @@
   "loginCustomerId": "",
   "accessToken": "",
   "tokenExpiry": 0,
-  "geminiApiKey": "antigravity"
+  "geminiApiKey": "antigravity",
+  "bigQuery": {
+    "enabled": false,
+    "projectId": "",
+    "datasetId": "swa_ads_mas",
+    "location": "us-central1",
+    "gcloudAccount": "",
+    "credentialsPath": "",
+    "autoPushOnRun": false
+  }
 }

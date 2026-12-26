@@ -25,6 +25,7 @@ import autonomyGatekeeper, { AUTONOMY_TIERS } from '../src/mas/AutonomyGatekeepe
 import swarmEngine from '../src/mas/SwarmEngine.js';
 import ClosedLoopCalibrator from '../src/mas/ClosedLoopCalibrator.js';
 import SelfBuilderEngine from '../src/mas/SelfBuilderEngine.js';
+import { checkGcloudPrerequisite, GcloudBigQueryExporter, MAS_BQ_TABLE_SCHEMAS } from '../src/mas/GcloudBigQueryExporter.js';
 
 const isMcpCmd = process.argv[2] === 'mcp';
 enforceAntigravityRuntime(isMcpCmd ? 'mcp' : 'cli');
@@ -193,8 +194,9 @@ async function interactiveLauncher(toolRegistry) {
         { name: `3) R&D Intelligence Agents (${rdAgents.length}: API-Grounded Autonomous Systems)`, value: 'rd_agents' },
         { name: `4) Self-Built Approved Agents (${synthAgents.length} mounted) & Activation Queue (${pendingProps.length} pending)`, value: 'self_built' },
         { name: '5) Start Continuous Perception & 11-Strategy Event Listener (--watch)', value: 'heartbeat' },
-        { name: '6) Direct 63-Tool MCP Inspector & Execution Console', value: 'tools' },
-        { name: '7) Setup / OAuth2 Auth / Status Diagnostics', value: 'settings' },
+        { name: '6) Direct 64-Tool MCP Inspector & Execution Console', value: 'tools' },
+        { name: '7) BigQuery Cloud Sync (gcloud SDK — Push AI Assets, Responses & Event Logs)', value: 'bigquery' },
+        { name: '8) Setup / OAuth2 Auth / Status Diagnostics', value: 'settings' },
         { name: 'Exit', value: 'exit' }
       ]
     });
@@ -253,6 +255,14 @@ async function interactiveLauncher(toolRegistry) {
         await agentRegistry.get(aid).run(toolRegistry, { customerId: cfg.customerId, loginCustomerId: cfg.loginCustomerId });
         await input({ message: 'Press Enter to return...', default: '' });
       }
+    }
+
+    if (section === 'bigquery') {
+      await agentRegistry.get('mas-bigquery-sync').run(toolRegistry, {
+        customerId: cfg.customerId,
+        loginCustomerId: cfg.loginCustomerId
+      });
+      await input({ message: 'Press Enter to return to Control Plane...', default: '' });
     }
 
     if (section === 'heartbeat') {
@@ -640,6 +650,7 @@ program
   .option('--non-interactive', 'Run non-interactive report/analysis step only')
   .option('--json', 'Output JSON report')
   .option('--dry-run', 'Force validate_only=true for any mutate step')
+  .option('--push-bq', 'Push generated assets, responses & event logs to BigQuery via gcloud after run')
   .action(async (agentId, opts) => {
     const toolReg = createToolRegistry();
     const agentReg = await createAgentRegistryWithSynthesized();
@@ -659,6 +670,109 @@ program
       json: Boolean(opts.json),
       dryRunOnly: Boolean(opts.dryRun)
     });
+    if (opts.pushBq || (cfg.bigQuery?.enabled && cfg.bigQuery?.autoPushOnRun)) {
+      const exporter = new GcloudBigQueryExporter(cfg.bigQuery);
+      const bqRes = await exporter.pushAll({ triggerMode: 'AUTO_RUN', dryRun: Boolean(opts.dryRun) });
+      if (!opts.json) {
+        console.log(chalk.green(`✔ BigQuery Auto-Push (${bqRes.projectId}.${bqRes.datasetId}): ${bqRes.totalRows} rows synced.`));
+      }
+    }
+  });
+
+program
+  .command('bq-setup')
+  .description('Configure optional Google Cloud BigQuery export (Prerequisite: Google Cloud SDK / gcloud)')
+  .action(async () => {
+    const cfg = getConfig();
+    const pre = checkGcloudPrerequisite({ gcloudAccount: cfg.bigQuery?.gcloudAccount });
+    console.log(chalk.bold.cyan('\n=== ads-multi-agent-system — Optional BigQuery Setup (gcloud SDK) ===\n'));
+    console.log(`  Google Cloud SDK: ${pre.installed ? chalk.green(pre.version) : chalk.red('NOT INSTALLED')}`);
+    console.log(`  Active Account:   ${pre.authenticated ? chalk.green(pre.account) : chalk.yellow('NOT LOGGED IN')}`);
+    if (!pre.ready) {
+      console.log(chalk.yellow('\nPlease install/authenticate Google Cloud SDK first:'));
+      pre.instructions.forEach((l) => console.log(chalk.gray(`  ${l}`)));
+      console.log('');
+    }
+    const enabled = await confirm({ message: 'Enable optional BigQuery sync for generated assets, responses & event logs?', default: true });
+    const projectId = await input({ message: 'GCP Project ID:', default: cfg.bigQuery?.projectId || pre.defaultProject || '' });
+    const datasetId = await input({ message: 'BigQuery Dataset ID (naming convention: swa_ads_mas):', default: cfg.bigQuery?.datasetId || 'swa_ads_mas' });
+    const location = await input({ message: 'BigQuery Location (e.g. us-central1 or EU):', default: cfg.bigQuery?.location || 'us-central1' });
+    const autoPushOnRun = await confirm({ message: 'Automatically push to BigQuery after CLI agent runs?', default: Boolean(cfg.bigQuery?.autoPushOnRun) });
+
+    saveConfig({
+      ...cfg,
+      bigQuery: {
+        ...(cfg.bigQuery || {}),
+        enabled,
+        projectId: projectId.trim(),
+        datasetId: datasetId.trim() || 'swa_ads_mas',
+        location: location.trim() || 'us-central1',
+        gcloudAccount: pre.account || cfg.bigQuery?.gcloudAccount || '',
+        autoPushOnRun
+      }
+    });
+    console.log(chalk.green('\n✔ BigQuery settings saved to config.json.'));
+    if (enabled && pre.ready && projectId.trim()) {
+      const initNow = await confirm({ message: 'Provision BigQuery dataset, tables & views now?', default: true });
+      if (initNow) {
+        const exporter = new GcloudBigQueryExporter({ projectId: projectId.trim(), datasetId: datasetId.trim(), location: location.trim() });
+        const prov = await exporter.provisionDataset();
+        console.log(chalk.green(`✔ Dataset ${prov.projectId}.${prov.datasetId} (${prov.datasetAction}) | ${prov.tables.length} tables | ${prov.views.length} views ready.\n`));
+      }
+    }
+  });
+
+program
+  .command('bq-status')
+  .description('Check Google Cloud SDK (gcloud) prerequisite and local BigQuery export payload counts')
+  .option('--json', 'Output JSON')
+  .action((opts) => {
+    const cfg = getConfig();
+    const exporter = new GcloudBigQueryExporter(cfg.bigQuery);
+    const pre = checkGcloudPrerequisite({ gcloudAccount: exporter.config.gcloudAccount });
+    const payloads = exporter.collectLocalPayloads();
+    const counts = Object.fromEntries(Object.entries(payloads).map(([k, v]) => [k, v.length]));
+    if (opts.json) {
+      console.log(JSON.stringify({ prerequisite: pre, config: exporter.config, tablesDefined: MAS_BQ_TABLE_SCHEMAS.length, localRowCounts: counts }, null, 2));
+      return;
+    }
+    console.log(chalk.bold.cyan('\n=== ads-multi-agent-system — BigQuery Sync Status ===\n'));
+    console.log(`  gcloud SDK:    ${pre.installed ? chalk.green(pre.version) : chalk.red('NOT INSTALLED')}`);
+    console.log(`  gcloud Auth:   ${pre.authenticated ? chalk.green(pre.account) : chalk.yellow('NOT LOGGED IN')}`);
+    console.log(`  Target:        ${exporter.config.projectId || pre.defaultProject || '(unset)'}.${exporter.config.datasetId} (${exporter.config.location})`);
+    console.log(`  Enabled:       ${exporter.config.enabled ? chalk.green('YES') : chalk.yellow('NO (run "bq-setup" to enable)')}`);
+    console.log(chalk.bold.white('\nLocal Records Ready for BigQuery Push:'));
+    for (const [tbl, cnt] of Object.entries(counts)) {
+      console.log(`  ${tbl.padEnd(34)} -> ${cnt} rows`);
+    }
+    if (!pre.ready) {
+      console.log(chalk.yellow('\nPrerequisite Instructions:'));
+      pre.instructions.forEach((l) => console.log(chalk.gray(`  ${l}`)));
+    }
+    console.log('');
+  });
+
+program
+  .command('bq-push')
+  .description('Push generated AI assets, agent responses, event listener logs & swarm tests to BigQuery via gcloud')
+  .option('--project <id>', 'Override GCP Project ID')
+  .option('--dataset <id>', 'Override BigQuery Dataset ID')
+  .option('--location <loc>', 'Override BigQuery Location')
+  .option('--dry-run', 'Preview row counts without writing to BigQuery')
+  .action(async (opts) => {
+    const cfg = getConfig();
+    const exporter = new GcloudBigQueryExporter({
+      ...(cfg.bigQuery || {}),
+      ...(opts.project ? { projectId: opts.project } : {}),
+      ...(opts.dataset ? { datasetId: opts.dataset } : {}),
+      ...(opts.location ? { location: opts.location } : {})
+    });
+    const res = await exporter.pushAll({ triggerMode: 'MANUAL', dryRun: Boolean(opts.dryRun) });
+    console.log(chalk.bold.green(`\n✔ BigQuery Push (${opts.dryRun ? 'DRY-RUN' : 'LIVE'}) -> ${res.projectId}.${res.datasetId} (${res.totalRows} rows)`));
+    for (const t of res.tables) {
+      console.log(`  ${t.target_table.padEnd(34)} -> ${String(t.rows_written).padStart(5)} rows (${t.status})`);
+    }
+    console.log('');
   });
 
 program

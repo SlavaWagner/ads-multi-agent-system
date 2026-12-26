@@ -38,6 +38,12 @@ import swarmEngine from '../src/mas/SwarmEngine.js';
 import ClosedLoopCalibrator from '../src/mas/ClosedLoopCalibrator.js';
 import PerceptionEngine from '../src/mas/PerceptionEngine.js';
 import SelfBuilderEngine, { validateSynthesizedAgentCode } from '../src/mas/SelfBuilderEngine.js';
+import {
+  MAS_BQ_TABLE_SCHEMAS,
+  buildMasViews,
+  checkGcloudPrerequisite,
+  GcloudBigQueryExporter
+} from '../src/mas/GcloudBigQueryExporter.js';
 
 import { scoreAndFilterKeywordIdeas } from '../src/agents/mcp/KeywordAgent.js';
 import { analyzeSearchTermsNGrams } from '../src/agents/mcp/SearchTermAgent.js';
@@ -123,25 +129,25 @@ await asyncTest('2. config.json round-trip defaults to v26 and client resolves w
   assert.strictEqual(hdrs['login-customer-id'], '9999999999');
 });
 
-// 3. Tool Registry: 56 Google Ads + 7 Multi-Agent-System = 63 MCP Tools
+// 3. Tool Registry: 56 Google Ads + 8 Multi-Agent-System = 64 MCP Tools
 const toolRegistry = createToolRegistry();
-test('3. ToolRegistry registers all 63 MCP tools (56 Google Ads + 7 Multi-Agent-System)', () => {
-  assert.strictEqual(toolRegistry.list().length, 63);
+test('3. ToolRegistry registers all 64 MCP tools (56 Google Ads + 8 Multi-Agent-System)', () => {
+  assert.strictEqual(toolRegistry.list().length, 64);
   assert.strictEqual(toolRegistry.list('GOOGLE_ADS').length, 56);
   assert.strictEqual(toolRegistry.list('CORE').length, 5);
   assert.strictEqual(toolRegistry.list('RESEARCH').length, 5);
   assert.strictEqual(toolRegistry.list('REPORT').length, 22);
   assert.strictEqual(toolRegistry.list('MUTATE').length, 24);
-  assert.strictEqual(toolRegistry.list('MAS').length, 7);
+  assert.strictEqual(toolRegistry.list('MAS').length, 8);
 });
 
-// 4. Agent Registry: 31 Built-In Agents + 100% Tool Pairing Validation
+// 4. Agent Registry: 32 Built-In Agents + 100% Tool Pairing Validation
 const agentRegistry = createAgentRegistry();
-test('4. AgentRegistry loads all 31 built-in agents (6 Multi-Agent-System + 16 MCP + 9 R&D) with valid tool bindings', () => {
+test('4. AgentRegistry loads all 32 built-in agents (7 Multi-Agent-System + 16 MCP + 9 R&D) with valid tool bindings', () => {
   const masAgents = agentRegistry.list('MULTI_AGENT_SYSTEM');
   const mcpAgents = agentRegistry.list('MCP_PAIRED');
   const rdAgents = agentRegistry.list('RD_INTELLIGENCE');
-  assert.strictEqual(masAgents.length, 6);
+  assert.strictEqual(masAgents.length, 7);
   assert.strictEqual(mcpAgents.length, 16);
   assert.strictEqual(rdAgents.length, 9);
 
@@ -618,7 +624,7 @@ await asyncTest('13. Live Stdio MCP Server JSON-RPC handshake lists all 63 tools
           const toolsResp = responses.find((r) => r.id === 2);
           if (toolsResp) {
             clearTimeout(timer);
-            assert.strictEqual(toolsResp.result.tools.length, 63);
+            assert.strictEqual(toolsResp.result.tools.length, 64);
             const forecastTool = toolsResp.result.tools.find((t) => t.name === 'keyword_planner_forecast_metrics');
             assert.ok(forecastTool);
             assert.strictEqual('keyword_plan_network' in (forecastTool.inputSchema?.properties || {}), false);
@@ -713,6 +719,27 @@ test('14. VectorMemoryStore executes precision filtering by outcome, campaignId,
   assert.strictEqual(failures[0].metadata.campaignId, 'camp-search-2');
 });
 
+// 15. Optional Customer BigQuery Export (gcloud SDK Prerequisite + Uniform Naming Convention)
+await asyncTest('15. GcloudBigQueryExporter enforces uniform naming convention and collects assets, responses & event logs in dry-run', async () => {
+  assert.strictEqual(MAS_BQ_TABLE_SCHEMAS.length, 7);
+  for (const tbl of MAS_BQ_TABLE_SCHEMAS) {
+    assert.match(tbl.tableId, /^(dim_|fact_|meta_)[a-z0-9_]+$/, `Table ${tbl.tableId} violates naming convention`);
+  }
+  const views = buildMasViews('demo-project', 'swa_ads_mas');
+  assert.strictEqual(views.length, 2);
+  views.forEach((v) => assert.match(v.viewId, /^v_[a-z0-9_]+$/));
+
+  const pre = checkGcloudPrerequisite({});
+  assert.strictEqual(typeof pre.installed, 'boolean');
+  assert.strictEqual(typeof pre.ready, 'boolean');
+
+  const exporter = new GcloudBigQueryExporter({ projectId: 'demo-project', datasetId: 'swa_ads_mas' });
+  const dry = await exporter.pushAll({ triggerMode: 'MANUAL', dryRun: true });
+  assert.strictEqual(dry.dryRun, true);
+  assert.strictEqual(dry.datasetId, 'swa_ads_mas');
+  assert.ok(dry.totalRows >= 1, 'Expected collected test records from events/vector/predictions in dry-run');
+});
+
 // Cleanup temporary test directory
 try {
   fs.rmSync(TMP_DIR, { recursive: true, force: true });
@@ -720,7 +747,7 @@ try {
   // ignore Windows file lock
 }
 
-console.log(`\nTotal Passed: ${passed} / 14\n`);
+console.log(`\nTotal Passed: ${passed} / 15\n`);
 if (process.exitCode && process.exitCode !== 0) {
   process.exit(process.exitCode);
 }

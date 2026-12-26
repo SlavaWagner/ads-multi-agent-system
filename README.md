@@ -199,3 +199,44 @@ This project was built and optimized with the **Google Antigravity CLI** (`agy`)
 ## License
 
 MIT License — see [LICENSE](LICENSE). Copyright (c) 2026 Slava Wagner.
+
+
+---
+
+## Optional: Customer Google Cloud BigQuery Export (`gcloud` SDK)
+
+Clients can optionally sync all generated AI ad assets, Antigravity AI agent responses, Change History Event Listener logs, 5-Persona Swarm predictions, autonomy decisions, and angle test outcomes directly into their own **Google Cloud BigQuery** project using a uniform naming convention (`swa_ads_mas`).
+
+### Prerequisite: Google Cloud SDK (`gcloud`)
+1. Install the Google Cloud SDK: https://cloud.google.com/sdk/docs/install
+2. Authenticate in your CLI: `gcloud auth login`
+3. Set your GCP project: `gcloud config set project <YOUR_GCP_PROJECT_ID>`
+4. Enable BigQuery API: `gcloud services enable bigquery.googleapis.com`
+
+### Uniform Dataset & Tables (`swa_ads_mas`)
+- `fact_mas_generated_assets` — Generated RSA/PMax AI variants, 6-D Decision Matrix scores, Walter veto verdicts
+- `fact_mas_agent_responses` — Antigravity AI strategic analyses & agent run artifacts
+- `fact_mas_event_listener_logs` — Change History Listener ledger, before/after impact assessments & Heartbeat Perception events
+- `fact_mas_swarm_predictions` — 5-Persona Swarm predictions & 14-day closed-loop calibration outcomes
+- `fact_mas_decisions_log` — Autonomy Tier 0/1/2 mutation & decision audit log
+- `fact_mas_angle_tests` — Angle Knowledge Base, episodic learnings & Walter rejection memory
+- `meta_sync_runs` — Sync audit trail
+- Views: `v_mas_executive_summary`, `v_mas_learning_feed`
+
+### CLI & Agent Commands
+```bash
+# Interactive setup & gcloud prerequisite check (creates dataset, 7 tables & 2 views)
+ads-multi-agent-system bq-setup
+
+# Check gcloud status & local records ready for export
+ads-multi-agent-system bq-status
+
+# Push all generated assets, responses & event logs to BigQuery (free NDJSON batch load)
+ads-multi-agent-system bq-push
+
+# Run any CLI agent and immediately push outputs to BigQuery
+ads-multi-agent-system run mas-swarm-preproduction --push-bq
+
+# Or invoke via CLI Agent / MCP Tool:
+ads-multi-agent-system run mas-bigquery-sync
+```

@@ -31,6 +31,7 @@ import { ClosedLoopCalibrationAgent } from './mas/ClosedLoopCalibrationAgent.js'
 import { AutonomyGovernanceAgent } from './mas/AutonomyGovernanceAgent.js';
 import { ElevenStrategiesAgent } from './mas/ElevenStrategiesAgent.js';
 import { AgentsBuildAgents } from './mas/AgentsBuildAgents.js';
+import { BigQuerySyncAgent } from './mas/BigQuerySyncAgent.js';
 
 import SelfBuilderEngine from '../mas/SelfBuilderEngine.js';
 
@@ -43,6 +44,7 @@ export function createAgentInstances() {
     new AutonomyGovernanceAgent(),
     new ElevenStrategiesAgent(),
     new AgentsBuildAgents(),
+    new BigQuerySyncAgent(),
 
     // 16 Paired MCP Domain Agents (covering all 56 Google Ads Reporting + Research + Core + Mutate tools)
     new AccountExplorerAgent(),

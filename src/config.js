@@ -28,7 +28,16 @@ export const DEFAULT_CONFIG = {
   loginCustomerId: '',
   accessToken: '',
   tokenExpiry: 0,
-  geminiApiKey: 'antigravity'
+  geminiApiKey: 'antigravity',
+  bigQuery: {
+    enabled: false,
+    projectId: '',
+    datasetId: 'swa_ads_mas',
+    location: 'us-central1',
+    gcloudAccount: '',
+    credentialsPath: '',
+    autoPushOnRun: false
+  }
 };
 
 /**
@@ -49,7 +58,11 @@ export function getConfig() {
 
   const merged = {
     ...DEFAULT_CONFIG,
-    ...fileConfig
+    ...fileConfig,
+    bigQuery: {
+      ...DEFAULT_CONFIG.bigQuery,
+      ...(fileConfig.bigQuery || {})
+    }
   };
 
   if (process.env.GOOGLE_ADS_CUSTOMER_ID) merged.customerId = process.env.GOOGLE_ADS_CUSTOMER_ID;
@@ -60,6 +73,9 @@ export function getConfig() {
   if (process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID) merged.loginCustomerId = process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID;
   if (process.env.GOOGLE_ADS_API_VERSION) merged.googleAdsVersion = process.env.GOOGLE_ADS_API_VERSION;
   if (process.env.GEMINI_API_KEY) merged.geminiApiKey = process.env.GEMINI_API_KEY;
+  if (process.env.SWA_BQ_PROJECT_ID) merged.bigQuery.projectId = process.env.SWA_BQ_PROJECT_ID;
+  if (process.env.SWA_BQ_DATASET_ID) merged.bigQuery.datasetId = process.env.SWA_BQ_DATASET_ID;
+  if (process.env.SWA_BQ_LOCATION) merged.bigQuery.location = process.env.SWA_BQ_LOCATION;
 
   return merged;
 }
@@ -83,7 +99,8 @@ export function saveConfig(config) {
       loginCustomerId: config.loginCustomerId || '',
       accessToken: config.accessToken || '',
       tokenExpiry: config.tokenExpiry || 0,
-      geminiApiKey: config.geminiApiKey || 'antigravity'
+      geminiApiKey: config.geminiApiKey || 'antigravity',
+      ...(config.bigQuery ? { bigQuery: { ...DEFAULT_CONFIG.bigQuery, ...config.bigQuery } } : {})
     };
     fs.writeFileSync(configPath, JSON.stringify(clean, null, 2), 'utf8');
     return true;

@@ -3,7 +3,7 @@ import { select, input, confirm } from '@inquirer/prompts';
 import { fromMicros, normalizeCustomerId } from '../googleAdsClient.js';
 import { executeWithConfirmation } from '../safety.js';
 import { generateText } from '../gemini.js';
-import { saveAgentRunReport } from '../memory.js';
+import { saveAgentRunReport, recordAgentResponse } from '../memory.js';
 
 export function fmtMoney(val, currency = '') {
   const num = Number(val || 0);
@@ -281,6 +281,14 @@ export class BaseCliAgent {
     console.log(chalk.bold.green('\n--- AI STRATEGIC ANALYSIS ---'));
     console.log(response);
     console.log(chalk.bold.green('----------------------------\n'));
+    recordAgentResponse({
+      agentId: this.id,
+      customerId: contextData?.customerId || '',
+      interactionType: 'AI_ANALYSIS',
+      question: customQuestion,
+      responseText: String(response || ''),
+      metadata: { category: this.category }
+    });
     return response;
   }
 

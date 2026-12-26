@@ -7,6 +7,7 @@ import swarmEngine from '../../mas/SwarmEngine.js';
 import ClosedLoopCalibrator from '../../mas/ClosedLoopCalibrator.js';
 import autonomyGatekeeper from '../../mas/AutonomyGatekeeper.js';
 import SelfBuilderEngine from '../../mas/SelfBuilderEngine.js';
+import { checkGcloudPrerequisite, GcloudBigQueryExporter } from '../../mas/GcloudBigQueryExporter.js';
 
 export function registerMasTools(registry) {
   registry.registerTool(
@@ -258,6 +259,46 @@ export function registerMasTools(registry) {
       return {
         proposals: SelfBuilderEngine.listProposals()
       };
+    })
+  );
+
+  registry.registerTool(
+    'mas_bigquery_sync',
+    {
+      title: 'Sync MAS Assets, Agent Responses & Event Listener Logs to Google Cloud BigQuery (gcloud SDK)',
+      description:
+        'Optional customer BigQuery exporter powered by Google Cloud SDK ("gcloud"). Checks gcloud prerequisite, provisions uniform swa_ads_mas dataset/tables/views, and loads generated AI assets, agent responses, change-history event logs, swarm predictions, decisions, and angle tests.',
+      inputSchema: {
+        action: z.enum(['status', 'init', 'push', 'dry_run']).optional().default('status'),
+        project_id: z.string().optional(),
+        dataset_id: z.string().optional(),
+        location: z.string().optional()
+      },
+      annotations: { readOnlyHint: false }
+    },
+    mcpToolHandler(async (args) => {
+      const override = {
+        ...(args.project_id ? { projectId: args.project_id } : {}),
+        ...(args.dataset_id ? { datasetId: args.dataset_id } : {}),
+        ...(args.location ? { location: args.location } : {})
+      };
+      const exporter = new GcloudBigQueryExporter(override);
+      if (args.action === 'status') {
+        const pre = checkGcloudPrerequisite({ gcloudAccount: exporter.config.gcloudAccount });
+        const preview = exporter.collectLocalPayloads();
+        return {
+          prerequisite: pre,
+          config: exporter.config,
+          localRowCounts: Object.fromEntries(Object.entries(preview).map(([k, v]) => [k, v.length]))
+        };
+      }
+      if (args.action === 'init') {
+        return await exporter.provisionDataset();
+      }
+      return await exporter.pushAll({
+        triggerMode: 'MCP_TOOL',
+        dryRun: args.action === 'dry_run'
+      });
     })
   );
 }

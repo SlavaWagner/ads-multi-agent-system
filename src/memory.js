@@ -191,3 +191,22 @@ export function saveAgentRunReport(agentId, payload) {
   writeJsonFile(outPath, payload);
   return outPath;
 }
+
+/**
+ * Appends an AI Agent response (Antigravity / Gemini) to persistent JSONL for optional BigQuery export.
+ */
+export function recordAgentResponse({ agentId, customerId = '', interactionType = 'AI_ANALYSIS', question = '', responseText = '', metadata = {} }) {
+  const outPath = path.join(getMemoryDir(), 'agent-responses.jsonl');
+  const entry = {
+    responseId: `RESP-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+    agentId,
+    customerId,
+    interactionType,
+    question,
+    responseText,
+    metadata,
+    createdAt: new Date().toISOString()
+  };
+  fs.appendFileSync(outPath, JSON.stringify(entry) + '\n', 'utf8');
+  return entry;
+}
